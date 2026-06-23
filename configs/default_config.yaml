@@ -1,0 +1,159 @@
+simulation:
+  mode: synthetic
+  duration_ms: 60000
+  time_resolution_ms: 1.0
+  random_seed: 42
+  num_trials: 1
+
+topology:
+  nodes:
+    - node_id: edge_01
+      node_type: accelerated
+      tier: edge
+      location_zone: zone_a
+      hardware:
+        cpu_cores: 4
+        cpu_frequency_ghz: 2.0
+        gpu_cores: 128
+        gpu_type: nvidia_jetson
+        ram_gb: 8.0
+        storage_gb: 64.0
+        npu_tflops: 0.0
+      connectivity:
+        bandwidth_mbps: 100.0
+        latency_ms: 2.0
+        protocol: ethernet
+        packet_loss_rate: 0.0
+        jitter_ms: 0.0
+      power:
+        idle_watts: 5.0
+        max_watts: 25.0
+        battery_capacity_mah: 0.0
+    
+    - node_id: edge_02
+      node_type: micro
+      tier: edge
+      location_zone: zone_a
+      hardware:
+        cpu_cores: 2
+        cpu_frequency_ghz: 1.5
+        gpu_cores: 0
+        gpu_type: none
+        ram_gb: 2.0
+        storage_gb: 32.0
+        npu_tflops: 0.0
+      connectivity:
+        bandwidth_mbps: 50.0
+        latency_ms: 3.0
+        protocol: ethernet
+        packet_loss_rate: 0.0
+        jitter_ms: 0.0
+      power:
+        idle_watts: 2.0
+        max_watts: 10.0
+        battery_capacity_mah: 5000.0
+    
+    - node_id: fog_01
+      node_type: standard
+      tier: fog
+      location_zone: zone_b
+      hardware:
+        cpu_cores: 16
+        cpu_frequency_ghz: 2.5
+        gpu_cores: 512
+        gpu_type: nvidia_v100
+        ram_gb: 32.0
+        storage_gb: 512.0
+        npu_tflops: 0.0
+      connectivity:
+        bandwidth_mbps: 1000.0
+        latency_ms: 5.0
+        protocol: ethernet
+        packet_loss_rate: 0.0
+        jitter_ms: 0.0
+      power:
+        idle_watts: 50.0
+        max_watts: 300.0
+        battery_capacity_mah: 0.0
+    
+    - node_id: cloud_01
+      node_type: standard
+      tier: cloud
+      location_zone: zone_cloud
+      hardware:
+        cpu_cores: 64
+        cpu_frequency_ghz: 3.0
+        gpu_cores: 2048
+        gpu_type: nvidia_a100
+        ram_gb: 256.0
+        storage_gb: 4096.0
+        npu_tflops: 0.0
+      connectivity:
+        bandwidth_mbps: 10000.0
+        latency_ms: 20.0
+        protocol: ethernet
+        packet_loss_rate: 0.0
+        jitter_ms: 0.0
+      power:
+        idle_watts: 200.0
+        max_watts: 2000.0
+        battery_capacity_mah: 0.0
+  
+  links:
+    - from_node: edge_01
+      to_node: fog_01
+      latency_ms: 5.0
+      bandwidth_mbps: 100.0
+      protocol: ethernet
+    
+    - from_node: edge_02
+      to_node: fog_01
+      latency_ms: 8.0
+      bandwidth_mbps: 50.0
+      protocol: ethernet
+    
+    - from_node: fog_01
+      to_node: cloud_01
+      latency_ms: 20.0
+      bandwidth_mbps: 500.0
+      protocol: ethernet
+
+scheduler:
+  algorithm: heft
+  offload_strategy: adaptive
+  preemption_enabled: false
+  energy_aware: false
+  max_latency_ms: 150.0
+  min_throughput_fps: 10.0
+  min_accuracy_map: 0.3
+  max_energy_per_task_mj: 100.0
+  max_sla_violation_rate: 0.05
+
+models:
+  active:
+    - name: yolov8n
+      model_type: DL
+      optimization: fp32
+    - name: efficientdet_d0
+      model_type: DL
+      optimization: int8
+    - name: rtdetr_r50
+      model_type: Transformer
+      optimization: fp16
+
+workload:
+  arrival_pattern: poisson
+  mean_rate_fps: 30.0
+  task_distribution:
+    ML: 0.1
+    DL: 0.7
+    Transformer: 0.2
+  dataset: coco_val_2017
+  input_resolution:
+    - 640
+    - 640
+
+metrics:
+  collect_interval_ms: 100.0
+  export_format: parquet
+  output_dir: ./results/
